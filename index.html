@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Kontak Siswa</title>
+
+    <!-- Library SheetJS untuk Ekspor Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(135deg, #063b25, #087443, #0b5133);
+            min-height: 100vh;
+            padding: 30px 15px;
+            color: #222;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.20);
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto 15px auto;
+        }
+
+        .header h1 {
+            color: #075c35;
+            font-size: 27px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #777;
+            font-size: 14px;
+        }
+
+        .kelas {
+            display: inline-block;
+            background: #075c35;
+            color: white;
+            padding: 7px 20px;
+            border-radius: 30px;
+            margin-top: 13px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .search-area {
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        #search {
+            flex: 1;
+            min-width: 200px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        #search:focus {
+            border-color: #087443;
+        }
+
+        /* Style untuk Tombol Download Excel */
+        .btn-excel {
+            background: #1d6f42;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-excel:hover {
+            background: #145230;
+            transform: translateY(-1px);
+        }
+
+        .statistics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            background: white;
+            padding: 18px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .stat-number {
+            display: block;
+            font-size: 27px;
+            font-weight: bold;
+            color: #075c35;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #777;
+            font-size: 13px;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        thead {
+            background: #075c35;
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        td {
+            padding: 14px 15px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        tbody tr:hover {
+            background: #f2faf5;
+        }
+
+        .nomor {
+            font-weight: bold;
+            color: #075c35;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 9px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .btn-wa {
+            background: #20b957;
+        }
+
+        .btn-wa:hover {
+            background: #159447;
+            transform: translateY(-1px);
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #777;
+            display: none;
+        }
+
+        #loading {
+            padding: 50px;
+            text-align: center;
+            color: #777;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #ddd;
+            border-top-color: #087443;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        #error {
+            display: none;
+            background: #fff0f0;
+            color: #c62828;
+            padding: 25px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .footer {
+            color: rgba(255,255,255,0.85);
+            text-align: center;
+            margin-top: 25px;
+            font-size: 13px;
+        }
+
+        @media(max-width:700px) {
+            body {
+                padding: 15px 10px;
+            }
+
+            .header {
+                padding: 25px 15px;
+            }
+
+            .header h1 {
+                font-size: 21px;
+            }
+
+            .statistics {
+                grid-template-columns: 1fr;
+            }
+
+            .search-area {
+                flex-direction: column;
+            }
+
+            .btn-excel {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- HEADER -->
+        <div class="header">
+            <img src="LOGO SDIT 2023.png" alt="Logo Sekolah" class="logo">
+            <h1>Database Nomor HP / WhatsApp</h1>
+            <p>Data Kontak Siswa</p>
+            <div class="kelas">KELAS 1-6</div>
+        </div>
+
+        <!-- SEARCH & DOWNLOAD EXCEL -->
+        <div class="search-area">
+            <input type="text" id="search" placeholder="🔍 Cari nama siswa, kelas, atau nomor HP..." oninput="searchData()">
+            <button class="btn-excel" onclick="downloadExcel()">
+                📥 Download Excel
+            </button>
+        </div>
+
+        <!-- STATISTIK -->
+        <div class="statistics">
+            <div class="stat">
+                <span class="stat-number" id="totalSiswa">0</span>
+                <span class="stat-label">Total Siswa</span>
+            </div>
+            <div class="stat">
+                <span class="stat-number" id="totalNomor">0</span>
+                <span class="stat-label">Nomor Tersedia</span>
+            </div>
+            <div class="stat">
+                <span class="stat-number" id="totalKosong">0</span>
+                <span class="stat-label">Nomor Kosong</span>
+            </div>
+        </div>
+
+        <!-- DATA SISWA -->
+        <div class="table-container">
+
+            <div id="loading">
+                <div class="spinner"></div>
+                <p>Mengambil data dari Google Sheets...</p>
+            </div>
+
+            <div id="error">
+                <h3>❌ Gagal Mengambil Data</h3>
+                <p id="errorText">-</p>
+            </div>
+
+            <div class="table-scroll" id="tableArea" style="display:none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nama Siswa</th>
+                            <th>Kelas</th>
+                            <th>No HP / WhatsApp</th>
+                            <th>WhatsApp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTable"></tbody>
+                </table>
+            </div>
+
+            <div id="empty" class="empty">
+                Data siswa tidak ditemukan.
+            </div>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            Database Kontak Siswa • SDIT Tihamah
+        </div>
+
+    </div>
+
+    <script>
+        const GOOGLE_API = "https://script.google.com/macros/s/AKfycbyeop_t79IjB4rN1OSVjqYXLXKvTPmKsMbhkmq9m3pJwOAsvoJI6N8C4vNaPuBy0QGFAw/exec";
+        let semuaData = [];
+        let dataTampil = []; // Menyimpan data yang saat ini aktif/difilter
+
+        async function loadData() {
+            try {
+                const response = await fetch(GOOGLE_API);
+                if (!response.ok) {
+                    throw new Error("Google Apps Script tidak dapat diakses.");
+                }
+
+                const result = await response.json();
+
+                if (result.status !== "success") {
+                    throw new Error(result.message || "Data tidak tersedia.");
+                }
+
+                semuaData = result.data;
+                dataTampil = [...semuaData];
+
+                updateStatistics(semuaData);
+                displayData(semuaData);
+
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("tableArea").style.display = "block";
+
+            } catch(error) {
+                console.error(error);
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("error").style.display = "block";
+                document.getElementById("errorText").textContent = error.message;
+            }
+        }
+
+        function displayData(data) {
+            const table = document.getElementById("dataTable");
+            table.innerHTML = "";
+
+            if (data.length === 0) {
+                document.getElementById("empty").style.display = "block";
+                document.getElementById("tableArea").style.display = "none";
+                return;
+            }
+
+            document.getElementById("empty").style.display = "none";
+            document.getElementById("tableArea").style.display = "block";
+
+            data.forEach(function(siswa, index) {
+                const nomor = String(siswa.noHp || "");
+                let nomorWA = nomor.replace(/\D/g, "");
+
+                if (nomorWA.startsWith("0")) {
+                    nomorWA = "62" + nomorWA.substring(1);
+                }
+
+                if (nomorWA && !nomorWA.startsWith("62")) {
+                    nomorWA = "62" + nomorWA;
+                }
+
+                let tombol = "";
+                if (nomorWA) {
+                    tombol = `
+                        <a href="https://wa.me/${nomorWA}" target="_blank" rel="noopener noreferrer" class="btn btn-wa">
+                            💬 WhatsApp
+                        </a>
+                    `;
+                } else {
+                    tombol = `
+                        <span style="color:#999; font-size:12px; font-style:italic;">
+                            Belum tersedia
+                        </span>
+                    `;
+                }
+
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td class="nomor">
+                        ${escapeHTML(siswa.no || index + 1)}
+                    </td>
+                    <td>
+                        <strong>
+                            ${escapeHTML(siswa.nama || "")}
+                        </strong>
+                    </td>
+                    <td>
+                        ${escapeHTML(siswa.kelas || "-")}
+                    </td>
+                    <td>
+                        ${
+                            nomor
+                            ? escapeHTML(nomor)
+                            : `<span style="color:#999; font-style:italic;">Belum diisi</span>`
+                        }
+                    </td>
+                    <td>
+                        ${tombol}
+                    </td>
+                `;
+
+                table.appendChild(row);
+            });
+        }
+
+        function searchData() {
+            const keyword = document.getElementById("search").value.toLowerCase().trim();
+
+            if (!keyword) {
+                dataTampil = [...semuaData];
+                displayData(semuaData);
+                return;
+            }
+
+            dataTampil = semuaData.filter(function(siswa) {
+                const nama = String(siswa.nama || "").toLowerCase();
+                const nomor = String(siswa.noHp || "").toLowerCase();
+                const kelas = String(siswa.kelas || "").toLowerCase();
+
+                return (
+                    nama.includes(keyword) ||
+                    nomor.includes(keyword) ||
+                    kelas.includes(keyword)
+                );
+            });
+
+            displayData(dataTampil);
+        }
+
+        // FUNGSI UNTUK EKSPOR KE EXCEL
+        function downloadExcel() {
+            if (!dataTampil || dataTampil.length === 0) {
+                alert("Tidak ada data untuk diunduh!");
+                return;
+            }
+
+            // Memetakan data sesuai header kolom Excel
+            const formattedData = dataTampil.map((siswa, index) => ({
+                "No": siswa.no || index + 1,
+                "Nama Siswa": siswa.nama || "-",
+                "Kelas": siswa.kelas || "-",
+                "No HP / WhatsApp": siswa.noHp ? `'${siswa.noHp}` : "Belum diisi" // tanda petik (') agar nomor 0 tidak hilang
+            }));
+
+            // Mengonversi JSON ke Worksheet Excel
+            const worksheet = XLSX.utils.json_to_sheet(formattedData);
+
+            // Mengatur lebar kolom otomatis agar rapi
+            worksheet['!cols'] = [
+                { wch: 6 },  // No
+                { wch: 30 }, // Nama
+                { wch: 12 }, // Kelas
+                { wch: 20 }  // No HP
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Data Siswa");
+
+            // Mengunduh File Excel
+            XLSX.writeFile(workbook, "Database_Kontak_Siswa.xlsx");
+        }
+
+        function updateStatistics(data) {
+            const total = data.length;
+            const tersedia = data.filter(function(siswa) {
+                return siswa.noHp && String(siswa.noHp).trim() !== "";
+            }).length;
+            const kosong = total - tersedia;
+
+            document.getElementById("totalSiswa").textContent = total;
+            document.getElementById("totalNomor").textContent = tersedia;
+            document.getElementById("totalKosong").textContent = kosong;
+        }
+
+        function escapeHTML(text) {
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
