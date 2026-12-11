@@ -274,6 +274,52 @@
             font-size: 13px;
         }
 
+
+        .btn-input {
+            background: #087443;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 18px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-input:hover { background: #064f2e; }
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(0,0,0,.55);
+            padding: 20px;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.show { display: flex; }
+        .modal-card {
+            background: #fff;
+            width: 100%;
+            max-width: 460px;
+            border-radius: 18px;
+            padding: 25px;
+            box-shadow: 0 15px 45px rgba(0,0,0,.25);
+        }
+        .modal-card h2 { color: #075c35; margin-bottom: 18px; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display:block; margin-bottom:6px; font-weight:bold; font-size:14px; }
+        .form-group input, .form-group select {
+            width:100%; padding:12px; border:1px solid #ccc; border-radius:9px; font-size:15px;
+        }
+        .form-actions { display:flex; gap:10px; margin-top:18px; }
+        .form-actions button { flex:1; padding:12px; border:0; border-radius:9px; font-weight:bold; cursor:pointer; }
+        .btn-save { background:#087443; color:#fff; }
+        .btn-cancel { background:#eee; color:#333; }
+        #formStatus { font-size:13px; margin-top:12px; line-height:1.5; }
+        @media(max-width:700px) {
+            .btn-input { width:100%; }
+        }
+
         @media(max-width:700px) {
             body {
                 padding: 15px 10px;
@@ -318,6 +364,7 @@
         <!-- SEARCH & DOWNLOAD EXCEL -->
         <div class="search-area">
             <input type="text" id="search" placeholder="🔍 Cari nama siswa, kelas, atau nomor HP..." oninput="searchData()">
+            <button class="btn-input" onclick="openInputForm()">➕ Input Data Siswa</button>
             <button class="btn-excel" onclick="downloadExcel()">
                 📥 Download Excel
             </button>
@@ -375,6 +422,33 @@
 
         </div>
 
+
+        <!-- FORM INPUT DATA -->
+        <div class="modal" id="inputModal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+            <div class="modal-card">
+                <h2 id="formTitle">Input Data Siswa</h2>
+                <form id="studentForm" onsubmit="submitStudent(event)">
+                    <div class="form-group">
+                        <label for="inputNama">Nama Siswa *</label>
+                        <input id="inputNama" name="nama" type="text" required maxlength="120" placeholder="Masukkan nama siswa">
+                    </div>
+                    <div class="form-group">
+                        <label for="inputNoHp">Nomor HP / WhatsApp</label>
+                        <input id="inputNoHp" name="noHp" type="tel" maxlength="25" placeholder="Contoh: 081234567890">
+                    </div>
+                    <div class="form-group">
+                        <label for="inputKelas">Kelas *</label>
+                        <input id="inputKelas" name="kelas" type="text" required maxlength="30" placeholder="Contoh: 4A">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel" onclick="closeInputForm()">Batal</button>
+                        <button type="submit" class="btn-save" id="btnSubmit">Simpan Data</button>
+                    </div>
+                    <p id="formStatus" role="status"></p>
+                </form>
+            </div>
+        </div>
+
         <!-- FOOTER -->
         <div class="footer">
             Database Kontak Siswa • SDIT Tihamah
@@ -383,9 +457,71 @@
     </div>
 
     <script>
-        const GOOGLE_API = "https://script.google.com/macros/s/AKfycbyeop_t79IjB4rN1OSVjqYXLXKvTPmKsMbhkmq9m3pJwOAsvoJI6N8C4vNaPuBy0QGFAw/exec";
+        const GOOGLE_API = "https://script.google.com/macros/s/AKfycbwq5_upfpC-nAjmSp7rWPe3FPwuhbDh4-PHrDPckVg8468zTwln0zwH8KLnbwQnCY5h7A/exec";
         let semuaData = [];
         let dataTampil = []; // Menyimpan data yang saat ini aktif/difilter
+
+        function openInputForm() {
+            document.getElementById("inputModal").classList.add("show");
+            document.getElementById("inputNama").focus();
+        }
+
+        function closeInputForm() {
+            document.getElementById("inputModal").classList.remove("show");
+            document.getElementById("formStatus").textContent = "";
+        }
+
+        async function submitStudent(event) {
+            event.preventDefault();
+
+            const form = document.getElementById("studentForm");
+            const btn = document.getElementById("btnSubmit");
+            const status = document.getElementById("formStatus");
+            const nama = document.getElementById("inputNama").value.trim();
+            const noHp = document.getElementById("inputNoHp").value.trim();
+            const kelas = document.getElementById("inputKelas").value.trim();
+
+            if (!nama || !kelas) {
+                status.style.color = "#c62828";
+                status.textContent = "Nama siswa dan kelas wajib diisi.";
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Mengirim...";
+            status.style.color = "#555";
+            status.textContent = "Mengirim data ke Google Sheets...";
+
+            try {
+                // Gunakan form-urlencoded agar tidak memicu preflight CORS pada Apps Script.
+                await fetch(GOOGLE_API, {
+                    method: "POST",
+                    mode: "no-cors",
+                    body: new URLSearchParams({ nama, noHp, kelas })
+                });
+
+                // Respons no-cors tidak dapat dibaca browser. Muat ulang daftar setelah pengiriman.
+                status.style.color = "#087443";
+                status.textContent = "Permintaan pengiriman telah dikirim. Memuat ulang data...";
+                form.reset();
+
+                setTimeout(async () => {
+                    await loadData();
+                    status.textContent = "Selesai memuat ulang. Periksa daftar untuk memastikan data sudah masuk.";
+                    btn.disabled = false;
+                    btn.textContent = "Simpan Data";
+                    setTimeout(closeInputForm, 1800);
+                }, 1800);
+
+            } catch (error) {
+                console.error(error);
+                status.style.color = "#c62828";
+                status.textContent = "Gagal mengirim data. Periksa koneksi internet dan URL Apps Script.";
+                btn.disabled = false;
+                btn.textContent = "Simpan Data";
+            }
+        }
+
 
         // Fungsi Helper untuk Validasi Apakah Nomor HP Valid atau Dihitung Kosong
         function isValidPhone(noHp) {
@@ -417,6 +553,7 @@
                     throw new Error(result.message || "Data tidak tersedia.");
                 }
 
+                document.getElementById("error").style.display = "none";
                 semuaData = result.data;
                 dataTampil = [...semuaData];
 
